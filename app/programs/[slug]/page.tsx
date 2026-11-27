@@ -205,6 +205,98 @@ const programData = {
       { number: "100%", label: "Sustainable", icon: CheckCircle },
     ],
   },
+  "mission-education": {
+    title: "Mission Education is child Life",
+    subtitle: "An Initiative to Make Quality Education & Opportunity Accessible to Every Child",
+    icon: GraduationCap,
+    intro: [
+      "Mission Education is child Life is an education-focused social-impact initiative committed to ensuring that every child, regardless of socio-economic background, gets access to education, learning resources, guidance, and opportunities to build a better future.",
+      "The project aims to bridge educational gaps by supporting children with learning materials, academic assistance, digital access, mentorship, skill development, career guidance, and exposure to opportunities that can help them become confident and independent.",
+    ],
+    bullets: [],
+    closing: "Educate Today... Empower for Tomorrow.",
+    gallery: ["/initiatives/mission-education.jpg"],
+    stats: [
+      { number: "Learn", label: "Quality education", icon: BookOpen },
+      { number: "Guide", label: "Mentorship", icon: GraduationCap },
+      { number: "Grow", label: "Skill development", icon: Target },
+      { number: "Lead", label: "A better future", icon: CheckCircle },
+    ],
+  },
+  "health-is-wealth": {
+    title: "Health is Wealth",
+    subtitle: "An Initiative for Accessible Healthcare, Preventive Care & Health Awareness",
+    icon: Stethoscope,
+    intro: [
+      "Project Health is Wealth is a healthcare-focused social-impact initiative committed to making essential healthcare more accessible, affordable, and preventive, particularly for underserved and vulnerable communities.",
+      "The project aims to bridge gaps in healthcare through health check-up camps, early screening, medical consultations, preventive healthcare awareness, health education, and support for timely access to appropriate treatment and services.",
+      "Health is Wealth focuses not only on treating illness but on preventing health problems through awareness, early detection, and community-based healthcare support. The initiative seeks to empower individuals and families to make informed decisions about their health and build healthier communities.",
+    ],
+    bullets: [],
+    closing: "A healthy life is a happy life. Stay healthy... live better.",
+    gallery: ["/initiatives/health-is-wealth.jpg"],
+    stats: [
+      { number: "Care", label: "Health camps", icon: Stethoscope },
+      { number: "Screen", label: "Early detection", icon: Shield },
+      { number: "Aware", label: "Health education", icon: Lightbulb },
+      { number: "Support", label: "Timely treatment", icon: Heart },
+    ],
+  },
+  "green-kutumb-vasundhra": {
+    title: "Green Kutumb Vasundhra",
+    subtitle: "An Initiative for Plantation, Native Forest Creation & Ecological Restoration",
+    icon: Globe,
+    intro: [
+      "Green Kutumb Vasundhra is a long-term environmental initiative focused on creating native forests through systematic plantation of indigenous trees, restoring degraded spaces, enhancing biodiversity, and building healthier ecosystems for future generations.",
+      "The project goes beyond conventional tree plantation by focusing on survival, nurturing and long-term ecological impact. Through community participation and scientific plantation practices, Green Vasundhra aims to create self-sustaining green spaces that support biodiversity, improve local climate resilience, strengthen soil and water systems, and contribute to carbon sequestration.",
+    ],
+    bullets: [],
+    closing: "Green Family... Green Earth. Together for a greener tomorrow.",
+    gallery: ["/initiatives/green-kutumb-vasundhra.jpg"],
+    stats: [
+      { number: "Plant", label: "Native trees", icon: Globe },
+      { number: "Restore", label: "Degraded spaces", icon: Target },
+      { number: "Nurture", label: "Long-term survival", icon: CheckCircle },
+      { number: "Protect", label: "Biodiversity", icon: Shield },
+    ],
+  },
+  "animal-life-is-save": {
+    title: "The Animal Life is Save",
+    subtitle: "Kindness Knows No Species — An Initiative for Compassionate Care & Protection of Animals",
+    icon: Heart,
+    intro: [
+      "Animal life is Save is a compassionate social-impact initiative dedicated to the care, protection, rescue, and welfare of animals. The project aims to support vulnerable, abandoned, injured, and community animals by providing access to food, basic medical care, rescue support, sterilisation, vaccination, rehabilitation, and safe shelter where required.",
+      "Animal life is Save believes that compassion should extend beyond humans—every living being deserves dignity, care, and the chance to live safely. Through community participation and responsible animal-welfare practices, the initiative seeks to build a more empathetic and humane society.",
+    ],
+    bullets: [],
+    closing: "Let's protect our animal friends. Together for a kinder planet.",
+    gallery: ["/initiatives/animal-life-is-save.jpg"],
+    stats: [
+      { number: "Feed", label: "Animals in need", icon: Heart },
+      { number: "Treat", label: "Medical care", icon: Stethoscope },
+      { number: "Rescue", label: "Injured animals", icon: Shield },
+      { number: "Shelter", label: "Safe rehabilitation", icon: Home },
+    ],
+  },
+  "seva-samarpan": {
+    title: "Seva & Samarpan",
+    subtitle: "An Initiative for Elderly Care & Dignity",
+    icon: HandHeart,
+    intro: [
+      "Seva & Samarpan is a social-impact initiative dedicated to supporting senior citizens through compassionate care, companionship, healthcare assistance, nutrition, emotional well-being, and access to essential services. The project aims to ensure that ageing does not become a journey of loneliness, neglect, or insecurity.",
+      "Through structured interventions and community participation, Samarpan connects care with measurable impact—helping senior citizens live healthier, safer, more dignified and socially connected lives.",
+      "The initiative will track outcomes such as senior citizens supported, healthcare interventions, nutrition assistance, home visits, emotional-support sessions and improvements in overall well-being.",
+    ],
+    bullets: [],
+    closing: "Seva & Samarpan — Because every senior deserves care, dignity and someone to stand by them.",
+    gallery: ["/initiatives/seva-samarpan.jpg"],
+    stats: [
+      { number: "Care", label: "Companionship", icon: HandHeart },
+      { number: "Health", label: "Medical support", icon: Stethoscope },
+      { number: "Visit", label: "Home support", icon: Home },
+      { number: "Honour", label: "Dignity in ageing", icon: Heart },
+    ],
+  },
 }
 
 export default function ProgramPage({ params }: { params: { slug: string } }) {
@@ -321,8 +413,8 @@ export default function ProgramPage({ params }: { params: { slug: string } }) {
                 transition={{ duration: 0.3 }}
               >
                 <Card className="overflow-hidden hover:shadow-xl transition-all duration-300">
-                  <div className="relative h-64">
-                    <Image src={image} alt={`${program.title} - Image ${index + 1}`} fill className="object-cover" />
+                  <div className="bg-muted/30">
+                    <Image src={image} alt={`${program.title} - Image ${index + 1}`} width={1200} height={860} className="h-auto w-full object-contain" />
                   </div>
                 </Card>
               </motion.div>

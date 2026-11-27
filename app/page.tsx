@@ -57,16 +57,6 @@ export default function HomePage() {
   const [banners, setBanners] = useState<Array<{ image: string; _id?: string; order?: number; active?: boolean }>>([])
   const [blogs, setBlogs] = useState<Array<{ _id?: string; title: string; subtitle: string; image: string; date: string; author: string; category: string }>>([])
 
-  // Map program IDs to program page slugs
-  const getProgramSlug = (id: string) => {
-    const slugMap: Record<string, string> = {
-      education: "education-skill-development",
-      healthcare: "healthcare-wellness",
-      environment: "environmental-conservation",
-    }
-    return slugMap[id] || id
-  }
-
   // Fetch banners from localStorage
   useEffect(() => {
     const fetchBanners = () => {
@@ -276,30 +266,36 @@ export default function HomePage() {
     setCurrentSlide((prev) => (prev - 1 + displaySlides.length) % displaySlides.length)
   }
 
-  const programs = [
+  const initiatives = [
     {
-      id: "education",
-      title: "Skill & Education Development",
-      subtitle: "Empowering Minds, Building Futures",
-      icon: GraduationCap,
-      color: "text-primary",
-      bgColor: "bg-primary/10",
+      title: "Mission Education is child Life",
+      subtitle: "Quality education and opportunity for every child",
+      href: "/programs/mission-education",
+      image: "/initiatives/mission-education.jpg",
     },
     {
-      id: "healthcare",
-      title: "Healthcare & Wellness",
-      subtitle: "Healing Hearts, Saving Lives",
-      icon: Stethoscope,
-      color: "text-accent",
-      bgColor: "bg-accent/10",
+      title: "Health is Wealth",
+      subtitle: "Accessible healthcare, prevention, and awareness",
+      href: "/programs/health-is-wealth",
+      image: "/initiatives/health-is-wealth.jpg",
     },
     {
-      id: "environment",
-      title: "Environmental Conservation",
-      subtitle: "Protecting Nature, Securing Tomorrow",
-      icon: Globe,
-      color: "text-secondary",
-      bgColor: "bg-secondary/10",
+      title: "Green Kutumb Vasundhra",
+      subtitle: "Native forests and ecological restoration",
+      href: "/programs/green-kutumb-vasundhra",
+      image: "/initiatives/green-kutumb-vasundhra.jpg",
+    },
+    {
+      title: "The Animal Life is Save",
+      subtitle: "Care and protection for animals",
+      href: "/programs/animal-life-is-save",
+      image: "/initiatives/animal-life-is-save.jpg",
+    },
+    {
+      title: "Seva & Samarpan",
+      subtitle: "Elderly care, companionship, and dignity",
+      href: "/programs/seva-samarpan",
+      image: "/initiatives/seva-samarpan.jpg",
     },
   ]
 
@@ -405,41 +401,38 @@ export default function HomePage() {
             <p className="text-muted-foreground max-w-3xl mx-auto leading-relaxed mb-3">
             At Anshika Helping Hands Foundation (AHHF), we work with one goal — to bring real change in people’s lives.
 Our mission is to help individuals grow with education, stay healthy, and protect our environment for a better tomorrow.
-We mainly focus on three key areas that make the biggest difference in every community.
             </p>
           </motion.div>
-          <motion.div 
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={staggerContainer}
-          >
-            {programs.map((program, index) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {initiatives.map((initiative, index) => (
               <motion.div
-                key={index}
-                variants={fadeInUp}
+                key={initiative.href}
+                initial={{ opacity: 0, y: 56 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.6, delay: index * 0.12, ease: "easeOut" }}
                 whileHover={{ y: -10, scale: 1.02 }}
-                transition={{ duration: 0.3 }}
-                onClick={() => router.push(`/programs/${getProgramSlug(program.id)}`)}
+                onClick={() => router.push(initiative.href)}
                 className="cursor-pointer"
               >
-                <Card className="border-border hover:shadow-xl transition-all duration-300 group">
+                <Card className="h-full overflow-hidden border-border hover:shadow-xl transition-all duration-300">
+                  <div className="bg-muted/30">
+                    <Image
+                      src={initiative.image}
+                      alt={initiative.title}
+                      width={1200}
+                      height={860}
+                      className="h-auto w-full object-contain"
+                    />
+                  </div>
                   <CardHeader className="text-center pb-4">
-                    <motion.div
-                      className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-4 mx-auto transition-all duration-300 ${program.bgColor}`}
-                      whileHover={{ rotate: 360, scale: 1.1 }}
-                      transition={{ duration: 0.5 }}
-                    >
-                      <program.icon className={`h-8 w-8 ${program.color}`} />
-                    </motion.div>
-                    <CardTitle className="text-xl text-balance mb-1">{program.title}</CardTitle>
-                    <p className="text-sm text-muted-foreground">{program.subtitle}</p>
+                    <CardTitle className="text-xl text-balance mb-1">{initiative.title}</CardTitle>
+                    <p className="text-sm text-muted-foreground">{initiative.subtitle}</p>
                   </CardHeader>
                 </Card>
               </motion.div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 

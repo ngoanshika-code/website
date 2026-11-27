@@ -162,18 +162,15 @@ export default function DonationFormPage() {
         customerEmail: formData.email,
         customerPhone: formData.phone,
         description: `Donation for ${selectedCategory?.title || 'Charitable Cause'}`,
-        notes: {
-          donationType: formData.donationType,
-          message: formData.message,
-          anonymous: formData.anonymous.toString(),
-          recurring: formData.recurring.toString(),
-        },
+        donationType: formData.donationType,
+        message: formData.message,
+        anonymous: formData.anonymous,
+        recurring: formData.recurring,
       })
 
       if (paymentResult.success) {
-        // Redirect to success page with payment details
         router.push(`/donation/success?amount=${amount}&type=${formData.donationType}&paymentId=${paymentResult.paymentId}&orderId=${paymentResult.orderId}`)
-      } else {
+      } else if (!paymentResult.cancelled) {
         alert(`Payment failed: ${paymentResult.error}`)
       }
     } catch (error) {

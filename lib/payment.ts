@@ -1,15 +1,15 @@
-// Payment integration utilities for Razorpay
-// This file contains the payment gateway integration logic
-
 export interface PaymentOptions {
   amount: number
   currency: string
-  orderId?: string
   customerName: string
   customerEmail: string
   customerPhone: string
   description: string
-  notes?: Record<string, string>
+  campaignId?: string
+  donationType?: string
+  anonymous?: boolean
+  recurring?: boolean
+  message?: string
 }
 
 export interface PaymentResponse {
@@ -17,16 +17,12 @@ export interface PaymentResponse {
   paymentId?: string
   orderId?: string
   error?: string
+  cancelled?: boolean
 }
 
-// Razorpay configuration
-const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_1234567890'
-const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'test_secret_key'
-
-// Load Razorpay script dynamically
 export const loadRazorpayScript = (): Promise<boolean> => {
   return new Promise((resolve) => {
-    if (typeof window !== 'undefined' && (window as any).Razorpay) {
+    if (typeof window !== 'undefined' && (window as Window & { Razorpay?: unknown }).Razorpay) {
       resolve(true)
       return
     }
@@ -39,103 +35,103 @@ export const loadRazorpayScript = (): Promise<boolean> => {
   })
 }
 
-// Create Razorpay order (server-side)
-export const createRazorpayOrder = async (amount: number, currency: string = 'INR') => {
+export const initializePayment = async (options: PaymentOptions): Promise<PaymentResponse> => {
   try {
-    const response = await fetch('/api/payments/create-order', {
+    const scriptLoaded = await loadRazorpayScript()
+    if (!scriptLoaded) {
+      throw new Error('Failed to load Razorpay checkout')
+    }
+
+    const orderResponse = await fetch('/api/payments/create-order', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        amount: amount * 100, // Razorpay expects amount in paise
-        currency,
+        amount: options.amount,
+        donorName: options.customerName,
+        donorEmail: options.customerEmail,
+        donorPhone: options.customerPhone,
+        campaignId: options.campaignId,
+        donationType: options.donationType,
+        anonymous: options.anonymous,
+        recurring: options.recurring,
+        message: options.message,
       }),
     })
 
-    if (!response.ok) {
-      throw new Error('Failed to create order')
+    const orderData = await orderResponse.json()
+    if (!orderResponse.ok || !orderData.order?.id) {
+      throw new Error(orderData.error || 'Failed to create order')
     }
 
-    const data = await response.json()
-    return data
-  } catch (error) {
-    console.error('Error creating Razorpay order:', error)
-    throw error
-  }
-}
+    return await new Promise((resolve) => {
+      let settled = false
+      const finish = (result: PaymentResponse) => {
+        if (settled) return
+        settled = true
+        resolve(result)
+      }
 
-// Initialize Razorpay payment
-export const initializePayment = async (options: PaymentOptions): Promise<PaymentResponse> => {
-  try {
-    // Load Razorpay script
-    const scriptLoaded = await loadRazorpayScript()
-    if (!scriptLoaded) {
-      throw new Error('Failed to load Razorpay script')
-    }
-
-    // Create order
-    const order = await createRazorpayOrder(options.amount, options.currency)
-
-    // Initialize Razorpay
-    const razorpay = new (window as any).Razorpay({
-      key: RAZORPAY_KEY_ID,
-      amount: options.amount * 100, // Convert to paise
-      currency: options.currency,
-      name: 'Anshika Helping Hands Foundation',
-      description: options.description,
-      order_id: order.id,
-      prefill: {
-        name: options.customerName,
-        email: options.customerEmail,
-        contact: options.customerPhone,
-      },
-      notes: options.notes || {},
-      theme: {
-        color: '#f97316', // Orange color matching the theme
-      },
-      handler: function (response: any) {
-        console.log('Payment successful:', response)
-        // Handle successful payment
-        return {
-          success: true,
-          paymentId: response.razorpay_payment_id,
-          orderId: response.razorpay_order_id,
-        }
-      },
-      modal: {
-        ondismiss: function () {
-          console.log('Payment modal dismissed')
-          return {
-            success: false,
-            error: 'Payment cancelled by user',
+      const razorpay = new (window as Window & { Razorpay: new (opts: unknown) => { open: () => void; on: (e: string, cb: (payload: { error?: { description?: string } }) => void) => void } }).Razorpay({
+        key: orderData.keyId,
+        amount: orderData.order.amount,
+        currency: orderData.order.currency,
+        name: 'Anshika Helping Hands Foundation',
+        description: options.description,
+        order_id: orderData.order.id,
+        prefill: {
+          name: options.customerName,
+          email: options.customerEmail,
+          contact: options.customerPhone,
+        },
+        theme: { color: '#f97316' },
+        handler: async (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
+          try {
+            const verifyResponse = await fetch('/api/payments/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                paymentId: response.razorpay_payment_id,
+                orderId: response.razorpay_order_id,
+                signature: response.razorpay_signature,
+                transactionId: orderData.transactionId,
+              }),
+            })
+            const verifyData = await verifyResponse.json()
+            if (!verifyResponse.ok || !verifyData.success) {
+              finish({ success: false, error: verifyData.error || 'Payment verification failed' })
+              return
+            }
+            finish({
+              success: true,
+              paymentId: response.razorpay_payment_id,
+              orderId: response.razorpay_order_id,
+            })
+          } catch {
+            finish({ success: false, error: 'Payment verification failed' })
           }
         },
-      },
-    })
-
-    // Open payment modal
-    razorpay.open()
-
-    // Return a promise that resolves when payment is completed
-    return new Promise((resolve) => {
-      razorpay.on('payment.success', (response: any) => {
-        resolve({
-          success: true,
-          paymentId: response.razorpay_payment_id,
-          orderId: response.razorpay_order_id,
-        })
+        modal: {
+          ondismiss: () => {
+            fetch('/api/payments/cancel', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderId: orderData.order.id }),
+            }).catch(() => undefined)
+            finish({ success: false, cancelled: true, error: 'Payment cancelled' })
+          },
+        },
       })
 
-      razorpay.on('payment.error', (error: any) => {
-        resolve({
+      razorpay.on('payment.failed', (payload) => {
+        finish({
           success: false,
-          error: error.description || 'Payment failed',
+          error: payload?.error?.description || 'Payment failed',
         })
       })
+
+      razorpay.open()
     })
   } catch (error) {
-    console.error('Payment initialization error:', error)
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Payment initialization failed',
@@ -143,34 +139,6 @@ export const initializePayment = async (options: PaymentOptions): Promise<Paymen
   }
 }
 
-// Verify payment (server-side)
-export const verifyPayment = async (paymentId: string, orderId: string, signature: string) => {
-  try {
-    const response = await fetch('/api/payments/verify', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        paymentId,
-        orderId,
-        signature,
-      }),
-    })
-
-    if (!response.ok) {
-      throw new Error('Failed to verify payment')
-    }
-
-    const data = await response.json()
-    return data
-  } catch (error) {
-    console.error('Error verifying payment:', error)
-    throw error
-  }
-}
-
-// Format amount for display
 export const formatAmount = (amount: number, currency: string = 'INR'): string => {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -179,7 +147,6 @@ export const formatAmount = (amount: number, currency: string = 'INR'): string =
   }).format(amount)
 }
 
-// Validate payment amount
 export const validateAmount = (amount: number): { valid: boolean; error?: string } => {
   if (amount < 100) {
     return { valid: false, error: 'Minimum donation amount is ₹100' }
@@ -188,25 +155,4 @@ export const validateAmount = (amount: number): { valid: boolean; error?: string
     return { valid: false, error: 'Maximum donation amount is ₹10,00,000' }
   }
   return { valid: true }
-}
-
-// Payment methods configuration
-export const PAYMENT_METHODS = {
-  CARD: 'card',
-  UPI: 'upi',
-  NET_BANKING: 'netbanking',
-  WALLET: 'wallet',
-} as const
-
-export type PaymentMethod = typeof PAYMENT_METHODS[keyof typeof PAYMENT_METHODS]
-
-// Get payment method display name
-export const getPaymentMethodName = (method: PaymentMethod): string => {
-  const names = {
-    [PAYMENT_METHODS.CARD]: 'Credit/Debit Card',
-    [PAYMENT_METHODS.UPI]: 'UPI/Digital Wallet',
-    [PAYMENT_METHODS.NET_BANKING]: 'Net Banking',
-    [PAYMENT_METHODS.WALLET]: 'Digital Wallet',
-  }
-  return names[method] || 'Unknown'
 }

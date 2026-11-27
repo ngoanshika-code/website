@@ -31,6 +31,7 @@ import { useParams, useRouter } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
+import { initializePayment } from "@/lib/payment"
 import { useEffect } from "react"
 import {
   Dialog,
@@ -101,6 +102,7 @@ export default function CampaignDetailsPage() {
     agreeToTerms: false,
   })
   const [paymentMethod, setPaymentMethod] = useState("card")
+  const [isPaying, setIsPaying] = useState(false)
 
   const predefinedAmounts = ["100", "500", "1000", "2500", "5000", "10000"]
 
@@ -130,24 +132,33 @@ export default function CampaignDetailsPage() {
     setDonationStep(2)
   }
 
-  const handlePaymentSubmit = () => {
-    // In a real app, this would process the payment
-    alert(`Payment processed for ${campaign?.title}. Amount: ₹${donationForm.customAmount || donationForm.amount}`)
-    setIsDonationModalOpen(false)
-    setDonationStep(1)
-    // Reset form
-    setDonationForm({
-      firstName: "",
-      lastName: "",
-      email: "",
-      phone: "",
-      amount: "500",
-      customAmount: "",
-      message: "",
-      anonymous: false,
-      recurring: false,
-      agreeToTerms: false,
+  const handlePaymentSubmit = async () => {
+    if (isPaying || !campaign) return
+    const amount = parseInt(donationForm.customAmount || donationForm.amount, 10)
+    setIsPaying(true)
+    const paymentResult = await initializePayment({
+      amount,
+      currency: "INR",
+      customerName: `${donationForm.firstName} ${donationForm.lastName}`,
+      customerEmail: donationForm.email,
+      customerPhone: donationForm.phone,
+      description: `Donation for ${campaign.title}`,
+      campaignId: campaign._id || campaignId,
+      anonymous: donationForm.anonymous,
+      recurring: donationForm.recurring,
+      message: donationForm.message,
     })
+    setIsPaying(false)
+    if (paymentResult.success) {
+      setIsDonationModalOpen(false)
+      router.push(
+        `/donation/success?amount=${amount}&type=${campaign.category || "general"}&paymentId=${paymentResult.paymentId}&orderId=${paymentResult.orderId}`
+      )
+      return
+    }
+    if (!paymentResult.cancelled) {
+      alert(paymentResult.error || "Payment failed. Please try again.")
+    }
   }
 
   const resetDonationForm = () => {
@@ -943,8 +954,8 @@ export default function CampaignDetailsPage() {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-                <Button onClick={handlePaymentSubmit} className="bg-primary hover:bg-primary/90">
-                  Complete Donation
+                <Button onClick={handlePaymentSubmit} disabled={isPaying} className="bg-primary hover:bg-primary/90">
+                  {isPaying ? "Opening checkout..." : "Pay with Razorpay"}
                   <Heart className="h-4 w-4 ml-2" />
                 </Button>
               </div>

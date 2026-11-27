@@ -29,6 +29,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
+import { initializePayment } from "@/lib/payment"
 import {
   Dialog,
   DialogContent,
@@ -96,6 +97,7 @@ export default function DonationPage() {
     recurring: false,
   })
   const [paymentMethod, setPaymentMethod] = useState("card")
+  const [isPaying, setIsPaying] = useState(false)
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(true)
   const [campaignError, setCampaignError] = useState<string | null>(null)
@@ -171,7 +173,7 @@ export default function DonationPage() {
     setIsGeneralDonationDialogOpen(true)
   }
 
-  const handleNextButton = () => {
+  const handleNextButton = async () => {
     // Validate all fields
     const errors: { [key: string]: string } = {}
     
@@ -209,8 +211,30 @@ export default function DonationPage() {
     if (Object.keys(errors).length > 0) {
       return
     }
-    
-    setIsPaymentModalOpen(true)
+
+    if (isPaying) return
+    const rupees = parseInt(amount, 10)
+    setIsPaying(true)
+    const paymentResult = await initializePayment({
+      amount: rupees,
+      currency: "INR",
+      customerName: `${formData.firstName} ${formData.lastName}`,
+      customerEmail: formData.email,
+      customerPhone: formData.phone,
+      description: "General fund donation",
+      donationType: "general",
+      message: formData.message,
+    })
+    setIsPaying(false)
+    if (paymentResult.success) {
+      router.push(
+        `/donation/success?amount=${rupees}&type=general&paymentId=${paymentResult.paymentId}&orderId=${paymentResult.orderId}`
+      )
+      return
+    }
+    if (!paymentResult.cancelled) {
+      alert(paymentResult.error || "Payment failed. Please try again.")
+    }
   }
 
   const handleFormSubmit = () => {
@@ -229,14 +253,33 @@ export default function DonationPage() {
     setDonationStep(2)
   }
 
-  const handlePaymentSubmit = () => {
-    // In a real app, this would process the payment
-    if (selectedCampaign) {
-      alert(`Payment processed for ${selectedCampaign.title}. Amount: ₹${donationForm.customAmount || donationForm.amount}`)
+  const handlePaymentSubmit = async () => {
+    if (isPaying || !selectedCampaign) return
+    const amount = parseInt(donationForm.customAmount || donationForm.amount, 10)
+    setIsPaying(true)
+    const paymentResult = await initializePayment({
+      amount,
+      currency: "INR",
+      customerName: `${donationForm.firstName} ${donationForm.lastName}`,
+      customerEmail: donationForm.email,
+      customerPhone: donationForm.phone,
+      description: `Donation for ${selectedCampaign.title}`,
+      campaignId: selectedCampaign._id,
+      anonymous: donationForm.anonymous,
+      recurring: donationForm.recurring,
+      message: donationForm.message,
+    })
+    setIsPaying(false)
+    if (paymentResult.success) {
+      setIsDonationDialogOpen(false)
+      router.push(
+        `/donation/success?amount=${amount}&type=${selectedCampaign.category || "general"}&paymentId=${paymentResult.paymentId}&orderId=${paymentResult.orderId}`
+      )
+      return
     }
-    setIsDonationDialogOpen(false)
-    setDonationStep(1)
-    setSelectedCampaign(null)
+    if (!paymentResult.cancelled) {
+      alert(paymentResult.error || "Payment failed. Please try again.")
+    }
   }
 
   const resetDonationForm = () => {
@@ -663,8 +706,9 @@ export default function DonationPage() {
                   type="button"
                   className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-lg h-12"
                   onClick={handleNextButton}
+                  disabled={isPaying}
                 >
-                  Next
+                  {isPaying ? "Opening checkout..." : "Pay with Razorpay"}
                 </Button>
               </CardContent>
             </Card>
@@ -1058,10 +1102,11 @@ export default function DonationPage() {
                     Back to Form
                   </Button>
                   <Button 
-                    onClick={handlePaymentSubmit} 
+                    onClick={handlePaymentSubmit}
+                    disabled={isPaying}
                     className="bg-primary hover:bg-primary/90"
                   >
-                    I&apos;ve Completed Payment
+                    {isPaying ? "Opening checkout..." : "Pay with Razorpay"}
                     <Heart className="h-4 w-4 ml-2" />
                   </Button>
                 </div>
